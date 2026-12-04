@@ -6,6 +6,7 @@ A clean, fast home screen for older LG webOS TVs, plus a few fixes that make a r
 - **The Home button opens it** instead of LG's launcher.
 - **Pressing Home closes the app you were in**, so it stops using memory in the background (older TVs only have 1 GB).
 - **Software updates stay blocked**, so an LG update can't remove root and undo all of this.
+- **LG's ads and tracking are blocked** for the whole TV, and **YouTube plays without ads**.
 
 ![The home screen](docs/screenshot.jpg)
 
@@ -26,6 +27,7 @@ The tiles show each app's initials. Brand logos are left out on purpose. You can
 3. [Install the home screen](#3-install-the-home-screen)
 4. [Make the Home button open it](#4-make-the-home-button-open-it)
 5. [Block the update servers Homebrew misses](#5-block-the-update-servers-homebrew-misses)
+6. [Block ads](#6-block-ads)
 6. [Using it](#using-it)
 7. [Customize it](#customize-it)
 8. [Undo everything](#undo-everything)
@@ -175,6 +177,47 @@ The script only changes a temporary copy of the TV's hosts file in memory. It ne
 
 ---
 
+## 6. Block ads
+
+There are two parts, because ads come from two places.
+
+### a) LG's own ads and tracking
+
+LG shows ads and "recommended" content in its menus, input banners and LG Channels. It also sends what you watch back to LG. `tv/block-ads` blocks about 200 LG ad and tracking servers, using the same in-memory hosts file trick as step 5.
+
+```sh
+scp -O tv/block-ads root@$TV:/var/lib/webosbrew/init.d/block-ads
+ssh root@$TV "chmod 755 /var/lib/webosbrew/init.d/block-ads && /var/lib/webosbrew/init.d/block-ads"
+```
+
+The second command also runs it once right away, so you don't need to restart. After that it runs on its own at every startup.
+
+**Check it worked.** This should print a number around 200:
+
+```sh
+ssh root@$TV "grep -c '^0.0.0.0' /etc/hosts"
+```
+
+The list only has LG's own servers. It does **not** block the LG Content Store, app sign-ins or any streaming app. (Some public LG blocklists also block Amazon's video servers, which breaks Prime Video. This one doesn't.) The domains come from [hugobatista/lg-tv-ad-block](https://github.com/hugobatista/lg-tv-ad-block).
+
+### b) YouTube ads: YouTube AdFree
+
+No server blocklist can stop YouTube ads, because YouTube sends ads from the same servers as the videos. Instead, replace the YouTube app with **[YouTube AdFree](https://github.com/webosbrew/youtube-webos)**. It's the normal TV YouTube app with ads removed, and it can also skip sponsor segments.
+
+1. **Remove the official YouTube app first.** AdFree uses the same app id, so both can't be installed at once.
+   ```sh
+   ssh -t root@$TV "luna-send -i 'luna://com.webos.appInstallService/remove' '{\"id\":\"youtube.leanback.v4\",\"subscribe\":true}'"
+   ```
+   Wait for `removed`, then press Ctrl+C.
+2. **Install YouTube AdFree.** Open Homebrew Channel, find **YouTube AdFree** and install it. Or download the newest `.ipk` from its [releases page](https://github.com/webosbrew/youtube-webos/releases) and install it the same way as step 3 b–c, using `youtube.leanback.v4` as the id.
+3. Open it and sign in again if it asks.
+
+Your **YouTube** tile on the home screen opens it automatically, because the app id is the same.
+
+**Can't block:** ads in Netflix, Disney+, Peacock, Prime Video and similar apps are part of the video itself. Blocking them would break playback.
+
+---
+
 ## Using it
 
 **With the arrow keys:**
@@ -243,6 +286,8 @@ Run any of these to undo one part:
 | To undo | Run |
 |---|---|
 | Home button goes back to LG's launcher | `ssh root@$TV "echo '{}' > /home/root/.config/lginputhook/keybinds.json"` |
+| Stop blocking LG ads | `ssh root@$TV "rm /var/lib/webosbrew/init.d/block-ads"`, then restart the TV |
+| Go back to the official YouTube app | Remove YouTube AdFree the same way as in step 6b, then install YouTube from the LG Content Store |
 | Remove the extra update block | `ssh root@$TV "rm /var/lib/webosbrew/init.d/block-more-updates"`, then restart the TV |
 | Uninstall the home screen | `ssh -t root@$TV "luna-send -i 'luna://com.webos.appInstallService/dev/remove' '{\"id\":\"org.local.tvhome\",\"subscribe\":true}'"` |
 | Allow updates again | Turn off **Block system updates** in Homebrew Channel. ⚠️ An update will probably remove root. |
@@ -291,6 +336,7 @@ For the curious, and for anyone adapting this to another TV.
 - **Brightness:** the TV doesn't let an ordinary app change picture settings, so the app asks **Homebrew Channel's root `exec` service** to run `luna-send ... settingsservice/setSystemSettings` instead.
 - **Install:** dev-mode installs (`ares-install`) need LG's Developer Mode app. Since the TV is rooted, we call the installer service (`appInstallService/dev/install`) directly over SSH.
 - **Home button:** LG Input Hook catches key 773 and runs `homekey.sh`. The script returns right away and does its work in the background, because Input Hook waits for the command, and the remote freezes while it waits. The script asks which app is in front, opens the home screen, then closes the old app a second later.
+- **Ad block:** `block-ads` adds about 200 LG ad and tracking servers to that same in-memory hosts copy, pointing them at `0.0.0.0` (nowhere). The TV can't reach them, so ads and tracking quietly fail.
 - **Update block:** when "Block system updates" is on, Homebrew Channel puts a temporary copy of `/etc/hosts` in front of the real one at startup, pointing LG's update servers at `127.0.0.1`. `block-more-updates` adds the two missing servers to that same copy.
 
 ### Files
@@ -309,6 +355,7 @@ tv/
   homekey.sh              runs when you press Home
   keybinds.json           tells LG Input Hook to run homekey.sh on Home
   block-more-updates      blocks the two update servers Homebrew misses
+  block-ads               blocks LG's ad and tracking servers
 docs/screenshot.jpg
 ```
 
