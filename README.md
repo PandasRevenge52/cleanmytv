@@ -209,7 +209,9 @@ No server blocklist can stop YouTube ads, because YouTube sends ads from the sam
    ssh -t root@$TV "luna-send -i 'luna://com.webos.appInstallService/remove' '{\"id\":\"youtube.leanback.v4\",\"subscribe\":true}'"
    ```
    Wait for `removed`, then press Ctrl+C.
-2. **Install YouTube AdFree.** Open Homebrew Channel, find **YouTube AdFree** and install it. Or download the newest `.ipk` from its [releases page](https://github.com/webosbrew/youtube-webos/releases) and install it the same way as step 3 b–c, using `youtube.leanback.v4` as the id.
+2. **Install YouTube AdFree.**
+   - **webOS 3 or 4 TVs (2017–2019), like the tested one:** use version **0.4.1**. Versions 0.5.x use browser features these TVs don't have, and on the tested TV playing a video froze the whole TV ([known issue](https://github.com/webosbrew/youtube-webos/issues/501)). Download `youtube.leanback.v4_0.4.1_all.ipk` from the [0.4.1 release](https://github.com/webosbrew/youtube-webos/releases/tag/v0.4.1) and install it the same way as step 3 b–c, using `youtube.leanback.v4` as the id.
+   - **Newer TVs:** install **YouTube AdFree** from Homebrew Channel, or the newest `.ipk` from the [releases page](https://github.com/webosbrew/youtube-webos/releases).
 3. Open it and sign in again if it asks.
 
 Your **YouTube** tile on the home screen opens it automatically, because the app id is the same.
