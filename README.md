@@ -10,7 +10,7 @@ A clean, fast home screen for older LG webOS TVs, plus a few fixes that make a r
 
 ![The home screen](docs/screenshot.jpg)
 
-The tiles show each app's initials. Brand logos are left out on purpose. You can add your own (see [Customize it](#customize-it)).
+On the TV, each tile shows the app's own icon from the TV (the screenshot was taken on a computer, so it shows initials instead).
 
 > **Tested on:** LG 55UM7300PUA (2019, webOS 4.x, US). Other webOS 4 and 5 TVs should work the same way. Newer TVs may differ.
 >
@@ -28,6 +28,7 @@ The tiles show each app's initials. Brand logos are left out on purpose. You can
 4. [Make the Home button open it](#4-make-the-home-button-open-it)
 5. [Block the update servers Homebrew misses](#5-block-the-update-servers-homebrew-misses)
 6. [Block ads](#6-block-ads)
+7. [Free up memory](#7-free-up-memory)
 6. [Using it](#using-it)
 7. [Customize it](#customize-it)
 8. [Undo everything](#undo-everything)
@@ -220,6 +221,23 @@ Then install **YouTube AdFree** from Homebrew Channel. Your YouTube tile on the 
 
 ---
 
+## 7. Free up memory
+
+LG starts Netflix in the background every time the TV turns on, so it opens a few seconds faster. On a TV with 1 GB of memory, that's about 100 MB taken all the time, even if you never watch Netflix. `tv/free-memory` closes it 90 seconds after startup. Netflix still opens normally when you pick it.
+
+```sh
+scp -O tv/free-memory root@$TV:/var/lib/webosbrew/init.d/free-memory
+ssh root@$TV "chmod 755 /var/lib/webosbrew/init.d/free-memory"
+```
+
+On the tested TV this freed about 55 MB of memory right away.
+
+Also worth doing on the TV itself:
+- **Settings → General → Quick Start+ → Off.** The TV then fully restarts each time you turn it on, which clears its memory. It takes a few seconds longer to turn on.
+- **Settings → General → Live Plus → Off** (US). Stops the TV from analyzing what's on screen for LG.
+
+---
+
 ## Using it
 
 **With the arrow keys:**
@@ -259,21 +277,15 @@ Everything you'd want to change is in **`app/js/apps.js`**. Open it in any text 
 var NAME = "Alex";   // shows "Good morning, Alex"
 ```
 
-**Adding an app.** You need its *app id*. To list every app on your TV with its id:
+**Apps:** you don't need to add apps by hand. **All apps** lists every app installed on the TV, and an app you install later shows up there by itself. Apps you uninstall disappear.
+
+`APPS` in `apps.js` only sets which apps come first, which start on the home row (`pin: true`), and their names. To list your TV's app ids:
 
 ```sh
 ssh root@$TV "luna-send -n 1 luna://com.webos.applicationManager/listApps '{}'" | grep -oE '"(id|title)": ?"[^"]*"'
 ```
 
-Then add a line to `APPS`. `pin: true` puts it on the home row by default:
-
-```js
-{ title: "Hulu", appId: "hulu", pin: true },
-```
-
-The ids in the file were checked on a US 2019 TV. If an app doesn't open, look its id up with the command above.
-
-**Logos:** apps show their initials. To use a real logo, add an SVG under its title in `LOGOS` near the top of `app/js/main.js`. Only use logos you're allowed to use.
+**Logos:** apps show their own icon from the TV, or their initials if it can't be loaded. To use a different logo, add an SVG under its title in `LOGOS` near the top of `app/js/main.js`. Only use logos you're allowed to use.
 
 **Backgrounds:** put a 1920×1080 `.jpg` in `app/css/` and add it to `BACKGROUNDS` in `apps.js`. Use JPGs: older TVs are too slow for big SVG or blurred backgrounds.
 
@@ -288,6 +300,7 @@ Run any of these to undo one part:
 | To undo | Run |
 |---|---|
 | Home button goes back to LG's launcher | `ssh root@$TV "echo '{}' > /home/root/.config/lginputhook/keybinds.json"` |
+| Stop closing Netflix at startup | `ssh root@$TV "rm /var/lib/webosbrew/init.d/free-memory"` |
 | Stop blocking LG ads | `ssh root@$TV "rm /var/lib/webosbrew/init.d/block-ads"`, then restart the TV |
 | Go back to the official YouTube app | See "To go back" in step 6b |
 | Remove the extra update block | `ssh root@$TV "rm /var/lib/webosbrew/init.d/block-more-updates"`, then restart the TV |
@@ -334,6 +347,7 @@ Unplug it for 30 seconds. Also try turning off **Quick Start+** (Settings → Ge
 For the curious, and for anyone adapting this to another TV.
 
 - **The home screen** (`app/`) is a normal webOS web app in plain HTML, CSS and JavaScript. It has no build step and no internet use. It's written for the TV's old browser engine (Chromium 53), so there are no modern JS or CSS features, no live blur, and only GPU-friendly animations.
+- **All apps** asks the TV for its installed apps (`applicationManager/listApps`) every time the home screen opens. It uses Homebrew Channel's root service if the app isn't allowed to ask directly.
 - **Opening apps** uses the TV's built-in `PalmServiceBridge` to call `luna://com.webos.applicationManager/launch`.
 - **Brightness:** the TV doesn't let an ordinary app change picture settings, so the app asks **Homebrew Channel's root `exec` service** to run `luna-send ... settingsservice/setSystemSettings` instead.
 - **Install:** dev-mode installs (`ares-install`) need LG's Developer Mode app. Since the TV is rooted, we call the installer service (`appInstallService/dev/install`) directly over SSH.
@@ -358,6 +372,7 @@ tv/
   keybinds.json           tells LG Input Hook to run homekey.sh on Home
   block-more-updates      blocks the two update servers Homebrew misses
   block-ads               blocks LG's ad and tracking servers
+  free-memory             closes the Netflix that LG preloads at startup
 docs/screenshot.jpg
 ```
 

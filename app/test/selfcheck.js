@@ -142,4 +142,28 @@ assert.strictEqual(core.monogram("Prime Video"), "PV");
 assert.strictEqual(core.monogram("Disney+"), "D+");
 assert.strictEqual(core.monogram("Homebrew Channel"), "HC");
 
+// mergeInstalled: curated order kept, uninstalled dropped, other visible apps added by title, self/hidden skipped
+(function () {
+  var curated = [{ title: "Tube", appId: "yt", pin: true }, { title: "Gone", appId: "gone", pin: true }, { title: "Live", appId: "live" }];
+  var inst = [
+    { id: "zz", title: "zebra", visible: true, folderPath: "/apps/zz", icon: "icon.png" },
+    { id: "live", title: "Live TV", visible: false },
+    { id: "yt", title: "YouTube", visible: true, folderPath: "/apps/yt", icon: "img/i.png" },
+    { id: "me", title: "Home", visible: true },
+    { id: "sys", title: "Hidden", visible: false },
+    { id: "bad id", title: "Bad", visible: true },
+    { id: "ab", title: "Apple", visible: true, icon: "javascript:x" },
+    { id: "zz", title: "zebra dup", visible: true }
+  ];
+  var m = core.mergeInstalled(curated, inst, "me");
+  assert.deepStrictEqual(m.map(function (a) { return a.appId; }), ["yt", "live", "ab", "zz"]);
+  assert.strictEqual(m[0].title, "Tube");
+  assert.strictEqual(m[0].pin, true);
+  assert.strictEqual(m[0].icon, "file:///apps/yt/img/i.png");
+  assert.strictEqual(m[2].icon, "");
+  assert.deepStrictEqual(core.resolvePinned(null, m), ["yt"]);
+  assert.deepStrictEqual(core.resolvePinned(["gone", "zz", "yt"], m), ["zz", "yt"]);
+  assert.deepStrictEqual(core.mergeInstalled(curated, [], "me"), []);
+})();
+
 console.log("selfcheck OK");

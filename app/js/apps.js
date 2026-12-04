@@ -18,8 +18,10 @@ var APPS = [
   { title: "Music",            appId: "com.webos.app.music" },
   { title: "Screen Share",     appId: "com.webos.app.miracast" },
   { title: "AirPlay",          appId: "airplay" },
-  { title: "Web Browser",      appId: "com.webos.app.browser" }
-  // To add another app (Hulu, Spotify, Plex...): install it, look up its id (see README), add a line above.
+  { title: "Web Browser",      appId: "com.webos.app.browser" },
+  { title: "LG Content Store", appId: "com.webos.app.discovery" }
+  // Apps you install later show up in All apps by themselves (with their TV icon); list one here only
+  // to give it a fixed place or rename it. Apps listed here that aren't installed are hidden.
 ];
 // RAIL = small top-right shortcut icons; icon is a key of ICONS in js/main.js.
 var RAIL = [

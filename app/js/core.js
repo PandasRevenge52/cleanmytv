@@ -96,6 +96,29 @@ function greeting(d, name) {
 }
 
 // The home row as appIds: the saved list (unknown/duplicate ids dropped), else the pin: true defaults.
+// All apps = the APPS entries that are installed (keeping their order and titles), then every other
+// visible installed app by title. installed = applicationManager/listApps "apps". Adds each app's TV icon.
+function mergeInstalled(curated, installed, selfId) {
+  var have = {}, seen = {}, out = [];
+  installed.forEach(function (a) { if (a && typeof a.id === "string") have[a.id] = a; });
+  function iconOf(a) { return a.folderPath && a.icon && /^[\w./ -]+$/.test(a.icon) ? "file://" + a.folderPath + "/" + a.icon : ""; }
+  curated.forEach(function (c) {
+    var a = have[c.appId];
+    if (!a || seen[c.appId]) return;
+    seen[c.appId] = true;
+    out.push({ title: c.title, appId: c.appId, pin: c.pin, icon: iconOf(a) });
+  });
+  installed.filter(function (a) {
+    return a && a.visible === true && a.id !== selfId && !seen[a.id] && /^[A-Za-z0-9._-]+$/.test(a.id) &&
+      typeof a.title === "string" && a.title.trim() !== "";
+  }).sort(function (x, y) { return x.title.toLowerCase() < y.title.toLowerCase() ? -1 : 1; }).forEach(function (a) {
+    if (seen[a.id]) return;
+    seen[a.id] = true;
+    out.push({ title: a.title, appId: a.id, icon: iconOf(a) });
+  });
+  return out;
+}
+
 function resolvePinned(stored, apps) {
   var known = {};
   apps.forEach(function (a) { known[a.appId] = true; });
@@ -142,4 +165,4 @@ function monogram(title) {
   return title.split(" ").slice(0, 2).map(function (w) { return w.charAt(0) + (w.slice(-1) === "+" ? "+" : ""); }).join("");
 }
 
-if (typeof module !== "undefined") module.exports = { validateApps: validateApps, lunaCall: lunaCall, rootLuna: rootLuna, launchApp: launchApp, stepLevel: stepLevel, nav: nav, greeting: greeting, resolvePinned: resolvePinned, scrollFor: scrollFor, manageKey: manageKey, formatTime: formatTime, monogram: monogram };
+if (typeof module !== "undefined") module.exports = { validateApps: validateApps, lunaCall: lunaCall, rootLuna: rootLuna, launchApp: launchApp, stepLevel: stepLevel, nav: nav, greeting: greeting, resolvePinned: resolvePinned, mergeInstalled: mergeInstalled, scrollFor: scrollFor, manageKey: manageKey, formatTime: formatTime, monogram: monogram };

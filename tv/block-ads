@@ -1,6 +1,6 @@
 #!/bin/sh
 # Blocks LG's own ad, recommendation and viewing-tracking servers (lgsmartad, lgtvcommon ads/beacons, ACR).
-# Leaves the Content Store, app sign-in and streaming apps alone. Runs at startup from Homebrew Channel's init.d.
+# Leaves the Content Store (lgappstv/lgtvsdp, incl. lgrecommends), app sign-in and streaming apps alone. Runs at startup from Homebrew Channel's init.d.
 # Edits only the in-memory /etc/hosts copy; delete this file and restart the TV to undo.
 # Domains picked from github.com/hugobatista/lg-tv-ad-block (LG-only entries).
 grep -q "# cleanmytv ads" /etc/hosts && exit 0
@@ -200,7 +200,6 @@ for d in \
   ug.lgsmartad.com \
   us.ad.lgsmartad.com \
   us.info.lgsmartad.com \
-  us.lgrecommends.lgappstv.com \
   us.lgsmartad.com \
   uy.lgsmartad.com \
   uz.lgsmartad.com \

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Closes Netflix, which LG preloads at startup (~100 MB) so it opens a few seconds faster.
+# It still opens normally when you pick it. Runs from Homebrew Channel's init.d; delete this file to undo.
+# (LG's own home screen, com.webos.app.fullhome, is restarted by the system at once, so it isn't closed.)
+(
+  sleep 90 # let startup (and the preload) finish first
+  /usr/bin/luna-send -n 1 -w 5000 luna://com.webos.applicationManager/closeByAppId '{"id":"netflix"}'
+) > /tmp/free-memory.log 2>&1 </dev/null &

@@ -16,7 +16,7 @@
     plus:  "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
     gear:  "M19.4 13a7.5 7.5 0 000-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 00-1.7-1L15 3h-4l-.4 2.7c-.6.3-1.2.6-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 000 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5-2.2-1.8zM13 15.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z"
   };
-  // Icons for built-in TV apps, keyed by app title. Every other app shows its first letters (see monogram in core.js).
+  // Icons for built-in TV apps, keyed by app title. Every other app shows its own icon from the TV, or its first letters.
   // You can add your own SVG marks here; brand logos are left out of this public copy on purpose.
   function icon(name) { return '<svg viewBox="0 0 24 24" fill="#fff"><path d="' + ICONS[name] + '"/></svg>'; }
   var LOGOS = {
@@ -48,7 +48,13 @@
     c.className = cls;
     var logo = document.createElement("div");
     logo.className = "logo";
-    if (logoHtml || LOGOS[app.title]) logo.innerHTML = logoHtml || LOGOS[app.title]; else logo.textContent = monogram(app.title);
+    if (logoHtml || LOGOS[app.title]) logo.innerHTML = logoHtml || LOGOS[app.title];
+    else if (app.icon) {
+      var img = document.createElement("img");
+      img.onerror = function () { logo.textContent = monogram(app.title); }; // icon file unreadable: fall back to letters
+      img.src = app.icon;
+      logo.appendChild(img);
+    } else logo.textContent = monogram(app.title);
     var label = document.createElement("div");
     label.className = "label";
     label.textContent = app.title;
@@ -190,6 +196,7 @@
     manage.className = "";
     ms = null;
     mBox.pinned.innerHTML = mBox.other.innerHTML = ""; // closed screen keeps no clickable tiles
+    if (lateApps) { useInstalled(lateApps); lateApps = null; }
     buildRow();
     focus = { zone: "row", i: 0 };
     setFocus({ zone: "row", i: els.row.length - 1 });
@@ -255,6 +262,28 @@
   applyTheme();
   setFocus(focus);
   showLast();
+
+  // Swap the APPS list for what is really installed, so new apps show up in All apps and removed ones vanish.
+  // Asked directly first, then through Homebrew Channel's root service if this app isn't allowed to.
+  var CURATED = APPS, lateApps = null;
+  function useInstalled(list) {
+    APPS = mergeInstalled(CURATED, list, "org.local.tvhome");
+    byId = {};
+    APPS.forEach(function (a) { byId[a.appId] = a; });
+    pinned = resolvePinned(load("pinned", null), APPS);
+  }
+  function gotInstalled(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    if (ms) { lateApps = list; return; } // All apps is open: apply when it closes
+    useInstalled(list);
+    buildRow();
+    setFocus(focus.zone === "row" ? { zone: "row", i: Math.min(focus.i, els.row.length - 1) } : focus);
+  }
+  var AM = "luna://com.webos.applicationManager";
+  lunaCall(AM, "listApps", {}, window, function (err, r) {
+    if (!err && r && r.apps) return gotInstalled(r.apps);
+    rootLuna(AM, "listApps", {}, window, function (err2, r2) { if (!err2 && r2) gotInstalled(r2.apps); });
+  });
 
   // Analog dial: 12 ticks, the 12/3/6/9 ones longer.
   var dial = $("dial");
