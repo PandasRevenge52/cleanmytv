@@ -6,7 +6,7 @@ A clean, fast home screen for older LG webOS TVs, plus a few fixes that make a r
 - **The Home button opens it** instead of LG's launcher.
 - **Pressing Home closes the app you were in**, so it stops using memory in the background (older TVs only have 1 GB).
 - **Software updates stay blocked**, so an LG update can't remove root and undo all of this.
-- **LG's ads and tracking are blocked** for the whole TV, and **YouTube plays without ads**.
+- **LG's ads and tracking are blocked** for the whole TV. On newer TVs, YouTube can also play without ads (step 6b).
 
 ![The home screen](docs/screenshot.jpg)
 
@@ -200,21 +200,21 @@ ssh root@$TV "grep -c '^0.0.0.0' /etc/hosts"
 
 The list only has LG's own servers. It does **not** block the LG Content Store, app sign-ins or any streaming app. (Some public LG blocklists also block Amazon's video servers, which breaks Prime Video. This one doesn't.) The domains come from [hugobatista/lg-tv-ad-block](https://github.com/hugobatista/lg-tv-ad-block).
 
-### b) YouTube ads: YouTube AdFree
+### b) YouTube ads: YouTube AdFree (newer TVs only)
 
-No server blocklist can stop YouTube ads, because YouTube sends ads from the same servers as the videos. Instead, replace the YouTube app with **[YouTube AdFree](https://github.com/webosbrew/youtube-webos)**. It's the normal TV YouTube app with ads removed, and it can also skip sponsor segments.
+No server blocklist can stop YouTube ads, because YouTube sends ads from the same servers as the videos. The fix is **[YouTube AdFree](https://github.com/webosbrew/youtube-webos)**, the normal TV YouTube app with ads removed. You install it from Homebrew Channel.
 
-1. **Remove the official YouTube app first.** AdFree uses the same app id, so both can't be installed at once.
-   ```sh
-   ssh -t root@$TV "luna-send -i 'luna://com.webos.appInstallService/remove' '{\"id\":\"youtube.leanback.v4\",\"subscribe\":true}'"
-   ```
-   Wait for `removed`, then press Ctrl+C.
-2. **Install YouTube AdFree.**
-   - **webOS 3 or 4 TVs (2017–2019), like the tested one:** use version **0.4.1**. Versions 0.5.x use browser features these TVs don't have, and on the tested TV playing a video froze the whole TV ([known issue](https://github.com/webosbrew/youtube-webos/issues/501)). Download `youtube.leanback.v4_0.4.1_all.ipk` from the [0.4.1 release](https://github.com/webosbrew/youtube-webos/releases/tag/v0.4.1) and install it the same way as step 3 b–c, using `youtube.leanback.v4` as the id.
-   - **Newer TVs:** install **YouTube AdFree** from Homebrew Channel, or the newest `.ipk` from the [releases page](https://github.com/webosbrew/youtube-webos/releases).
-3. Open it and sign in again if it asks.
+> ⚠️ **Not recommended on the tested TV (2019, webOS 4, 1 GB RAM).** Version 0.5.3 froze the whole TV when a video was played ([known webOS 3/4 issue](https://github.com/webosbrew/youtube-webos/issues/501)). Version 0.4.1 froze it without even playing anything, probably because the TV ran out of memory. Both were removed and the official YouTube app was reinstalled. On newer TVs it works well for many people.
 
-Your **YouTube** tile on the home screen opens it automatically, because the app id is the same.
+If you try it: **remove the official YouTube app first**, because AdFree uses the same app id (`youtube.leanback.v4`):
+
+```sh
+ssh -t root@$TV "luna-send -i 'luna://com.webos.appInstallService/remove' '{\"id\":\"youtube.leanback.v4\",\"subscribe\":true}'"
+```
+
+Then install **YouTube AdFree** from Homebrew Channel. Your YouTube tile on the home screen opens it automatically.
+
+**To go back** (if it freezes): remove AdFree, using `dev/remove` instead of `remove` in the command above, then install YouTube again from the LG Content Store.
 
 **Can't block:** ads in Netflix, Disney+, Peacock, Prime Video and similar apps are part of the video itself. Blocking them would break playback.
 
@@ -289,7 +289,7 @@ Run any of these to undo one part:
 |---|---|
 | Home button goes back to LG's launcher | `ssh root@$TV "echo '{}' > /home/root/.config/lginputhook/keybinds.json"` |
 | Stop blocking LG ads | `ssh root@$TV "rm /var/lib/webosbrew/init.d/block-ads"`, then restart the TV |
-| Go back to the official YouTube app | Remove YouTube AdFree the same way as in step 6b, then install YouTube from the LG Content Store |
+| Go back to the official YouTube app | See "To go back" in step 6b |
 | Remove the extra update block | `ssh root@$TV "rm /var/lib/webosbrew/init.d/block-more-updates"`, then restart the TV |
 | Uninstall the home screen | `ssh -t root@$TV "luna-send -i 'luna://com.webos.appInstallService/dev/remove' '{\"id\":\"org.local.tvhome\",\"subscribe\":true}'"` |
 | Allow updates again | Turn off **Block system updates** in Homebrew Channel. ⚠️ An update will probably remove root. |
