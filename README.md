@@ -2,7 +2,7 @@
 
 A clean, fast home screen for older LG webOS TVs, plus a few fixes that make a rooted LG TV nicer to live with:
 
-- **A new home screen**: a clock, a greeting, your apps on big glass tiles and four backgrounds. It has a dark mode and a brightness slider. It has no ads and no "recommended" rows.
+- **A new home screen**: a clock, a greeting, your apps on a shelf of glass tiles and four backgrounds. It has a dark mode and a brightness slider. It has no ads and no "recommended" rows.
 - **The Home button opens it** instead of LG's launcher.
 - **Pressing Home closes the app you were in**, so it stops using memory in the background (older TVs only have 1 GB).
 - **Software updates stay blocked**, so an LG update can't remove root and undo all of this.
@@ -244,7 +244,7 @@ Also worth doing on the TV itself:
 
 | Button | What it does |
 |---|---|
-| ← → | Move between apps |
+| ← → (or the wheel) | Move between apps |
 | ↑ | Go to the buttons at the top |
 | OK | Open the app or press the button |
 | Back | Close a pop-up (All apps or brightness) |
@@ -253,7 +253,7 @@ Also worth doing on the TV itself:
 
 - **Dark mode** (top left) switches between light and dark.
 - 🖼 **Background** switches to the next of the four backgrounds.
-- ☀ **Brightness** opens a slider for the TV's backlight. Use ← → or click on the bar. OK or Back closes it.
+- ☀ **Brightness** opens a slider for the TV's backlight. Use ← →, the wheel, or click on the bar. OK, Back or a click anywhere else closes it.
 - The other icons open Homebrew Channel, HDMI 1, the web browser and Settings.
 
 **All apps** (the **+** tile at the end of the row):
@@ -261,7 +261,7 @@ Also worth doing on the TV itself:
 - Under **More apps**: press OK on an app to add it to your home row.
 - Under **On your home screen**: press OK to pick an app up, ← → to move it, OK to drop it. Press ↓ to remove it from the row.
 
-**The Magic Remote pointer** works too: point and click.
+**With the Magic Remote pointer:** point at an app to select it and click to open it. The wheel moves along the row. In All apps, click an app on your home screen to pick it up, then click where it should go, or click **More apps** to remove it. **Done** closes All apps.
 
 Your row, dark mode and background are saved on the TV and survive restarts.
 
@@ -346,7 +346,7 @@ Unplug it for 30 seconds. Also try turning off **Quick Start+** (Settings → Ge
 
 For the curious, and for anyone adapting this to another TV.
 
-- **The home screen** (`app/`) is a normal webOS web app in plain HTML, CSS and JavaScript. It has no build step and no internet use. It's written for the TV's old browser engine (Chromium 53), so there are no modern JS or CSS features, no live blur, and only GPU-friendly animations.
+- **The home screen** (`app/`) is a normal webOS web app in plain HTML, CSS and JavaScript. It has no build step and no internet use. It's written for the TV's old browser engine (Chromium 53), so there are no modern JS or CSS features, no live blur, and only GPU-friendly animations. It's kept light for TVs with 1 GB of memory: no web fonts (it uses the TV's own font), and only the sliding app row gets its own GPU layer.
 - **All apps** asks the TV for its installed apps (`applicationManager/listApps`) every time the home screen opens. It uses Homebrew Channel's root service if the app isn't allowed to ask directly.
 - **Opening apps** uses the TV's built-in `PalmServiceBridge` to call `luna://com.webos.applicationManager/launch`.
 - **Brightness:** the TV doesn't let an ordinary app change picture settings, so the app asks **Homebrew Channel's root `exec` service** to run `luna-send ... settingsservice/setSystemSettings` instead.

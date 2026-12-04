@@ -65,13 +65,15 @@
 
   // Top bar: dark-mode switch (top-left), background picker, then the RAIL shortcuts (top-right).
   var BAR = [{ title: "Light / dark mode", act: "dark" }, { title: "Change background", act: "bg", icon: "image" }, { title: "Brightness", act: "light", icon: "bright" }].concat(RAIL);
-  var focus = { zone: "row", i: 0 }, rowI = 0, barI = 1, trackX = 0;
+  var focus = { zone: "row", i: 0 }, rowI = 0, barI = 1, trackX = 0, hoverAfter = 0;
   var els = { bar: [], row: [] }, lists = { bar: BAR, row: [] };
 
   function hook(el, zone, i) {
     el.setAttribute("role", "button");
     // mouseover also fires for every child the pointer crosses: only act when focus really changes
-    el.addEventListener("mouseover", function () { if (!manage.className && !lightOpen && (focus.zone !== zone || focus.i !== i)) setFocus({ zone: zone, i: i }); });
+    el.addEventListener("mouseover", function () {
+      if (!manage.className && !lightOpen && Date.now() > hoverAfter && (focus.zone !== zone || focus.i !== i)) setFocus({ zone: zone, i: i });
+    });
     el.addEventListener("click", function () { setFocus({ zone: zone, i: i }); activate(); });
   }
   BAR.forEach(function (item, i) {
@@ -109,7 +111,7 @@
     if (f.zone === "row") {
       rowI = f.i;
       // Slide the track (transform only), and only as far as needed to show the focused tile whole.
-      var x = scrollFor(trackX, el.offsetLeft, el.offsetWidth, row.clientWidth, track.scrollWidth - row.clientWidth, 60);
+      var x = scrollFor(trackX, el.offsetLeft, el.offsetWidth, row.clientWidth, track.scrollWidth - row.clientWidth, 130); // 130 = the page margin
       if (x !== trackX) { trackX = x; track.style.transform = "translateX(" + -x + "px)"; }
     } else barI = f.i;
     status.textContent = f.zone === "bar" ? BAR[f.i].title : "";
@@ -124,9 +126,9 @@
   function showLast() {
     var t = load("lastUsed", null);
     if (typeof t !== "string") return;
-    last.innerHTML = "Last used &middot; <b></b>";
+    last.innerHTML = "Last used: <b></b>";
     last.lastChild.textContent = t;
-    last.className = "glass show";
+    last.className = "show";
   }
 
   function activate() {
@@ -148,7 +150,7 @@
 
   // Brightness: the TV backlight (picture setting, 0-100) via settingsservice. Writes are debounced.
   var SETTINGS = "luna://com.webos.settingsservice";
-  var light = $("light"), lFill = $("l-fill"), lVal = $("l-val"), lTrack = $("l-track");
+  var light = $("light"), lFill = $("l-fill"), lVal = $("l-val"), lTrack = $("l-track"), lHit = $("l-hit");
   var lightOpen = false, level = null, lightTimer = null;
   function showLevel() {
     lFill.style.transform = "scaleX(" + level / 100 + ")";
@@ -179,13 +181,13 @@
       });
     }, 150);
   }
-  lTrack.addEventListener("click", function (e) {
+  lHit.addEventListener("click", function (e) { // tall hit area: a 12px bar is too thin to hit with a pointer
     var b = lTrack.getBoundingClientRect();
     if (level !== null) setLevel(Math.round(Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)) * 20) * 5);
   });
 
   // All apps screen (state logic is manageKey in core.js)
-  var ms = null;
+  var ms = null, mEls = { pinned: [], other: [] };
   function openManage() {
     var other = APPS.filter(function (a) { return pinned.indexOf(a.appId) < 0; }).map(function (a) { return a.appId; });
     ms = { pinned: pinned.slice(), other: other, zone: pinned.length ? "pinned" : "other", i: 0, moving: false };
@@ -212,24 +214,57 @@
       var box = mBox[zone];
       box.innerHTML = "";
       if (!ms[zone].length) box.innerHTML = '<div class="m-empty">' + (zone === "pinned" ? "No apps on your home screen" : "Every app is on your home screen") + "</div>";
-      ms[zone].forEach(function (id, i) {
+      mEls[zone] = ms[zone].map(function (id, i) {
         var on = ms.zone === zone && ms.i === i;
         var el = card("m-tile card" + (on ? (ms.moving ? " moving" : " focused") : ""), byId[id]);
+        // Hover only moves the highlight (no rebuild: cheap on the TV)
         el.addEventListener("mouseover", function () {
-          if (ms && !ms.moving && !(ms.zone === zone && ms.i === i)) { ms.zone = zone; ms.i = i; renderManage(); }
+          if (!ms || ms.moving || (ms.zone === zone && ms.i === i)) return;
+          var old = mEls[ms.zone][ms.i];
+          if (old) old.className = old.className.replace(" focused", "");
+          ms.zone = zone; ms.i = i;
+          el.className += " focused";
+          showHint();
         });
-        el.addEventListener("click", function () { if (!ms) return; if (!ms.moving) { ms.zone = zone; ms.i = i; } manageInput("ok"); });
+        el.addEventListener("click", function () {
+          if (!ms || (ms.moving && zone === "other")) return; // dropped on More apps: the box's click removes it
+          if (ms.moving) while (ms.i !== i) ms = manageKey(ms, ms.i < i ? "right" : "left"); // pointer: place where clicked
+          else { ms.zone = zone; ms.i = i; }
+          manageInput("ok");
+        });
         box.appendChild(el);
+        return el;
       });
     });
-    mHint.textContent = ms.moving ? "◀ ▶ move · ▼ remove · OK place"
-      : ms.zone === "pinned" ? "OK: move or remove · BACK: done" : "OK: add to home screen · BACK: done";
+    showHint();
   }
+  function showHint() {
+    mHint.textContent = ms.moving ? "Click where it goes (or ◀ ▶ and OK) · ▼ or More apps removes it"
+      : ms.zone === "pinned" ? "OK: move or remove" : "OK: add to home screen";
+  }
+  mBox.other.addEventListener("click", function () { if (ms && ms.moving) manageInput("down"); });
+  $("m-done").addEventListener("click", function () { if (ms) closeManage(); });
 
   // A Magic Remote pointer click also sends an OK keydown (order varies), so one press must act once:
   // OK waits briefly and is dropped if a click comes with it; the click's own handler does the work.
   var lastClick = 0, okTimer = null;
-  document.addEventListener("click", function () { lastClick = Date.now(); clearTimeout(okTimer); }, true);
+  document.addEventListener("click", function (e) {
+    lastClick = Date.now(); clearTimeout(okTimer);
+    if (lightOpen && !light.contains(e.target)) { closeLight(); e.stopPropagation(); } // a click outside only closes it
+  }, true);
+
+  // Magic Remote wheel: steps through the row, or changes brightness while the slider is open. One step per 150 ms
+  // so a fast spin (or a PC trackpad's stream of events) doesn't fly past.
+  var lastWheel = 0;
+  document.addEventListener("wheel", function (e) {
+    var now = Date.now();
+    if (!e.deltaY || now - lastWheel < 150 || ms) return;
+    lastWheel = now;
+    var back = e.deltaY < 0;
+    if (lightOpen) { if (level !== null) setLevel(stepLevel(level, back ? 1 : -1)); return; }
+    hoverAfter = now + 400;
+    setFocus(focus.zone === "row" ? nav(focus, back ? "left" : "right", BAR.length, els.row.length, rowI, barI) : { zone: "row", i: rowI });
+  });
 
   function handleKey(key, code) {
     if (lightOpen) {
@@ -241,7 +276,7 @@
       else if (BACK[code]) { if (ms.moving) manageInput("ok"); else closeManage(); }
       else return false;
     } else if (key === "ok") activate();
-    else if (key) setFocus(nav(focus, key, BAR.length, els.row.length, rowI, barI));
+    else if (key) { hoverAfter = Date.now() + 400; setFocus(nav(focus, key, BAR.length, els.row.length, rowI, barI)); }
     else return false; // Back etc. on the home screen is left to the system
     return true;
   }
