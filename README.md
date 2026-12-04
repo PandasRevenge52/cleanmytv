@@ -128,18 +128,25 @@ ssh root@$TV "luna-send -n 1 luna://com.webos.applicationManager/launch '{\"id\"
 
 This uses **LG Input Hook**, a Homebrew app that can change what remote buttons do.
 
-**a) Install LG Input Hook.** Open Homebrew Channel, find **LG Input Hook** in the app list and install it. Open it once, then restart the TV.
+**a) Install LG Input Hook.** Open Homebrew Channel, find **LG Input Hook** in the app list and install it. **Don't turn on its "autostart" option** (see the warning below).
 
-**b) Copy the two files to the TV:**
+**b) Copy the three files to the TV:**
 
 ```sh
 scp -O tv/homekey.sh root@$TV:/home/root/homekey.sh
 ssh root@$TV "chmod 755 /home/root/homekey.sh && mkdir -p /home/root/.config/lginputhook"
 scp -O tv/keybinds.json root@$TV:/home/root/.config/lginputhook/keybinds.json
+scp -O tv/inputhook-remote-only root@$TV:/var/lib/webosbrew/init.d/inputhook-remote-only
+ssh root@$TV "chmod 755 /var/lib/webosbrew/init.d/inputhook-remote-only && rm -f /var/lib/webosbrew/init.d/inputhook"
 ```
+
+Then restart the TV (unplug for 10 seconds).
 
 - `homekey.sh` runs when you press Home. It opens the new home screen, then closes the app you were in. It never closes Live TV, HDMI inputs or LG's own launcher.
 - `keybinds.json` tells Input Hook: "when button **773** (Home) is pressed, run `homekey.sh` instead."
+- `inputhook-remote-only` starts Input Hook at boot, but only inside the remote-control program (`lginput2`). The `rm` removes Input Hook's own autostart script if you had turned it on.
+
+> ⚠️ **Why not Input Hook's own autostart?** It also hooks into `tvservice`, the program that handles video and sound. On the tested TV that made **YouTube and Netflix stop playing** (the video never loads, Netflix sticks at 20%), while everything else looked fine. The Home button only needs the remote's program.
 
 > **If you already use Input Hook** for other buttons, don't overwrite your `keybinds.json`. Add the `"773": {...}` line from `tv/keybinds.json` into your own file instead.
 
@@ -300,6 +307,7 @@ Run any of these to undo one part:
 | To undo | Run |
 |---|---|
 | Home button goes back to LG's launcher | `ssh root@$TV "echo '{}' > /home/root/.config/lginputhook/keybinds.json"` |
+| Stop starting Input Hook at boot | `ssh root@$TV "rm /var/lib/webosbrew/init.d/inputhook-remote-only"`, then restart the TV |
 | Stop closing Netflix at startup | `ssh root@$TV "rm /var/lib/webosbrew/init.d/free-memory"` |
 | Stop blocking LG ads | `ssh root@$TV "rm /var/lib/webosbrew/init.d/block-ads"`, then restart the TV |
 | Go back to the official YouTube app | See "To go back" in step 6b |
@@ -328,6 +336,9 @@ Run `npm install -g @webos-tools/cli`. If it still isn't found, close and reopen
 - Check the file: `ssh root@$TV "cat /home/root/.config/lginputhook/keybinds.json"`
 - Your remote's Home key might use a different code. Open the LG Input Hook app and press Home: it shows the code. Put that number in place of `773`.
 
+**YouTube or Netflix won't play videos (menus load, video doesn't; Netflix stuck at 20%)**
+Input Hook is probably hooked into `tvservice`. Check: `ssh root@$TV "ls /tmp/lginput-hook-*"`. If you see `lginput-hook-tvservice.log`, remove `/var/lib/webosbrew/init.d/inputhook`, set up `inputhook-remote-only` as in step 4, and restart the TV.
+
 **Pressing Home restarts the TV or makes the remote stop working**
 Undo the Home button (see [Undo everything](#undo-everything)). If you can't reach the TV over SSH, unplug it for 30 seconds and try again.
 
@@ -351,7 +362,7 @@ For the curious, and for anyone adapting this to another TV.
 - **Opening apps** uses the TV's built-in `PalmServiceBridge` to call `luna://com.webos.applicationManager/launch`.
 - **Brightness:** the TV doesn't let an ordinary app change picture settings, so the app asks **Homebrew Channel's root `exec` service** to run `luna-send ... settingsservice/setSystemSettings` instead.
 - **Install:** dev-mode installs (`ares-install`) need LG's Developer Mode app. Since the TV is rooted, we call the installer service (`appInstallService/dev/install`) directly over SSH.
-- **Home button:** LG Input Hook catches key 773 and runs `homekey.sh`. The script returns right away and does its work in the background, because Input Hook waits for the command, and the remote freezes while it waits. The script asks which app is in front, opens the home screen, then closes the old app a second later.
+- **Home button:** LG Input Hook, started by `inputhook-remote-only` inside the remote's program only, catches key 773 and runs `homekey.sh`. The script returns right away and does its work in the background, because Input Hook waits for the command, and the remote freezes while it waits. The script asks which app is in front, opens the home screen, then closes the old app a second later.
 - **Ad block:** `block-ads` adds about 200 LG ad and tracking servers to that same in-memory hosts copy, pointing them at `0.0.0.0` (nowhere). The TV can't reach them, so ads and tracking quietly fail.
 - **Update block:** when "Block system updates" is on, Homebrew Channel puts a temporary copy of `/etc/hosts` in front of the real one at startup, pointing LG's update servers at `127.0.0.1`. `block-more-updates` adds the two missing servers to that same copy.
 
@@ -370,6 +381,7 @@ app/                      the home screen app
 tv/
   homekey.sh              runs when you press Home
   keybinds.json           tells LG Input Hook to run homekey.sh on Home
+  inputhook-remote-only   starts Input Hook in the remote's program only (keeps video working)
   block-more-updates      blocks the two update servers Homebrew misses
   block-ads               blocks LG's ad and tracking servers
   free-memory             closes the Netflix that LG preloads at startup

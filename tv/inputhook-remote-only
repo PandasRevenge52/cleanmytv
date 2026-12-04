@@ -1,0 +1,12 @@
+#!/bin/sh
+# Starts LG Input Hook in the remote-control process (lginput2) only.
+# The Input Hook app's own autostart also injects into tvservice, which broke video playback
+# (YouTube and Netflix stall) on a webOS 4 TV. The Home button only needs lginput2.
+# Use this instead of the app's autostart script: delete /var/lib/webosbrew/init.d/inputhook.
+D=/media/developer/apps/usr/palm/services/org.webosbrew.inputhook.service/inputhook
+[ -e /tmp/inputhook ] && exit 0
+for i in 1 2 3 4 5 6 7 8 9 10; do P=$(pidof lginput2) && break; sleep 3; done
+[ -n "$P" ] || exit 1
+# Marks the hook as started, so the Input Hook app won't inject into everything when opened.
+touch /tmp/inputhook
+"$D/ezinject" -l /tmp/lginput-hook-lginput2.log "$P" "$D/libinputhookpp.so" > /tmp/ezinject-lginput2.log 2>&1
