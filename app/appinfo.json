@@ -1,0 +1,10 @@
+{
+  "id": "org.local.tvhome",
+  "version": "0.1.0",
+  "vendor": "local",
+  "type": "web",
+  "main": "index.html",
+  "title": "Home",
+  "icon": "icon.png",
+  "disableBackHistoryAPI": true
+}

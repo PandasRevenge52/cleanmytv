@@ -1,0 +1,8 @@
+#!/bin/sh
+# Blocks the LG update servers that /usr/sbin/update knows but Homebrew Channel's list misses
+# (nsu.lge.com, snu-dev.lge.com). Edits only the in-memory /etc/hosts copy; delete this file to undo.
+grep -q "nsu.lge.com" /etc/hosts && exit 0
+if ! grep -q " /etc/hosts " /proc/mounts; then
+  cp /etc/hosts /tmp/hosts-extra && mount --bind /tmp/hosts-extra /etc/hosts || exit 1
+fi
+printf '127.0.0.1 nsu.lge.com snu-dev.lge.com\n::1 nsu.lge.com snu-dev.lge.com\n' >> /etc/hosts

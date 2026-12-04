@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="shade"></div>
+<div id="corner"></div>
+<section id="time">
+  <div id="dial"><div id="hh" class="hand"></div><div id="mh" class="hand"></div><div id="pin"></div></div>
+  <div id="greet"></div>
+  <div id="date"></div>
+  <div id="clock">--:--</div>
+</section>
+<nav id="bar" aria-label="Shortcuts"></nav>
+<main id="row" aria-label="Apps"><div id="track"></div></main>
+<div id="light" class="glass" aria-label="Brightness">
+  <svg viewBox="0 0 24 24"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z"/></svg>
+  <div id="l-track"><div id="l-fill"></div></div>
+  <div id="l-val">--</div>
+</div>
+<div id="last" class="glass"></div>
+<div id="status" aria-live="polite"></div>
+<div id="manage" role="dialog" aria-label="All apps">
+  <div class="panel">
+    <h1>All apps</h1>
+    <div id="m-hint"></div>
+    <h2>On your home screen</h2>
+    <div id="m-pinned" class="m-list"></div>
+    <h2>More apps</h2>
+    <div id="m-other" class="m-list"></div>
+  </div>
+</div>
+<script src="js/apps.js"></script>
+<script src="js/core.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
